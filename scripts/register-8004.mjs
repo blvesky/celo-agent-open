@@ -72,15 +72,29 @@ export const IDENTITY_REGISTRY_ABI = [
 const dryRun = process.argv.includes('--dry-run');
 const publicClient = getPublicClient();
 
-// --- Preflight: the agent wallet needs CELO for gas. -----------------------
+// --- Preflight: the agent wallet needs gas — CELO, or USD₮ via Celo fee
+// abstraction (feeCurrency), which the Agentic DeFi guide documents. -------
 const balance = await publicClient.getBalance({ address: AGENT_ADDRESS });
 console.log(`Agent wallet CELO balance: ${balance} wei`);
+let feeCurrency;
 if (balance === 0n) {
-  console.error(
-    'BLOCKED: agent wallet holds 0 CELO — no gas for the registration transaction. ' +
-      'Claim the hackathon CELO faucet first (see EXEC-LOG / README evidence notes), then re-run.'
-  );
-  process.exit(1);
+  const { erc20Abi } = await import('viem');
+  const usdt = await publicClient.readContract({
+    address: '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e',
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [AGENT_ADDRESS],
+  });
+  console.log(`Agent wallet USD₮ balance (raw): ${usdt}`);
+  if (usdt === 0n) {
+    console.error(
+      'BLOCKED: agent wallet holds 0 CELO and 0 USD₮ — no gas for the registration transaction. ' +
+        'Claim the hackathon faucets first (see EXEC-LOG / README evidence notes), then re-run.'
+    );
+    process.exit(1);
+  }
+  feeCurrency = '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e';
+  console.log('Gas strategy: feeCurrency = USD₮ (fee abstraction)');
 }
 
 // --- Simulate (catches a wrong ABI / registry before spending gas). -------
@@ -100,7 +114,7 @@ if (dryRun) {
 
 // --- Send through the tagged client. ---------------------------------------
 const wallet = getWalletClient();
-const hash = await wallet.writeContract(request);
+const hash = await wallet.writeContract(feeCurrency ? { ...request, feeCurrency } : request);
 console.log(`Registration tx sent: ${hash}`);
 
 const receipt = await publicClient.waitForTransactionReceipt({ hash });

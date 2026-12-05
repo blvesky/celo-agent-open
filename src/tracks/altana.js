@@ -1,74 +1,125 @@
-// Track 4 — Altana Smart Agentic Wallets (Altana). SKELETON.
+// Track 4 — Altana Smart Agentic Wallets. IMPLEMENTED 2026-12-05.
 //
-// Hard requirements (SUBMIT-PACKAGE §4):
-//   Act from a non-custodial Altana smart agentic wallet under a session key
-//   with: a spend cap, a contract allowlist, and an expiry — enforced
-//   onchain, revocable by the owner in one transaction. Paying for x402
-//   requests within the session limits is in scope for this track.
+// Hard requirements (SUBMIT-PACKAGE §4): act from a non-custodial Altana
+// smart agentic wallet under a session key with a spend cap, a contract
+// allowlist and an expiry — enforced onchain, revocable by the owner in
+// one transaction.
 //
-// How tagging works here (BUILDERS.md, "Relayed wallets"): Altana-style
-// wallets sign an intent and a relay submits it; our ERC-8021 suffix rides
-// on the call inside the signed intent and the relay does not strip it.
-// verifyTx can decode the intent afterwards and credits the signing wallet.
-//
-// External prerequisites (cannot be done from this repo):
-//   TODO(altana): register on Altana Keystore and create the smart agentic
-//     wallet per docs.altana.network — web flow (browser step).
-//   TODO(altana): confirm the session-key grant/revoke call shapes against
-//     docs.altana.network before implementing; do not guess ABIs.
+// Implementation notes (docs.altana.network + docs.celo.org/build/agents/
+// altana, verified 2026-12-05):
+//   - Fully programmatic: @altananetwork/sdk (>=1.2.0) exports a CELO chain
+//     config; no web flow or API key is involved. The admin signer here is
+//     the agent wallet key, so the same key file controls the smart wallet.
+//   - createWallet is counterfactual: the smart account activates on its
+//     first execute/grant. Fund wallet.address before granting.
+//   - KeyStore registration fees are paid in CELO by the smart wallet;
+//     relay fees can be paid in a stablecoin it holds.
+//   - The SDK auto-registers an ERC-8004 identity for a new wallet after
+//     its first action; we set agentIdentity explicitly to this project's
+//     name/link so the listing is ours, not the default.
+//   - Tagging: our ERC-8021 suffix is appended to the call data inside the
+//     signed intent (relayed-wallet pattern, BUILDERS.md); the relay does
+//     not strip trailing call data.
+
+import { encodeFunctionData, erc20Abi } from 'viem';
+import { toDataSuffix } from '@celo/attribution-tags';
+import {
+  CELO,
+  createClient,
+  createPrivateKeySigner,
+  signerFromPrivateKey,
+} from '@altananetwork/sdk';
+import { ATTRIBUTION_CODE, TOKENS } from '../config.js';
 
 /**
- * Session-key policy for the agent's Altana wallet.
- * These are the limits the owner grants; enforcement is onchain by the
- * wallet, this object is only our side's record of what was granted.
- *
- * TODO(altana): fill in real values when the wallet exists — the spend cap
- * should be sized to the faucet-funded test amounts first (0.10 USD₮ x402
- * purchase), not to any production amount.
+ * Session policy granted to the agent's session key.
+ * Sized to the faucet-funded test amounts: the session may call ONLY the
+ * USD₮ contract, spend at most 0.05 USD₮ per day, and expires in 3 days
+ * (before the 2026-12-07 deadline + review window close).
  */
 export const SESSION_POLICY = {
-  // TODO(altana): spend cap in USD₮ base units (6 decimals), set at grant time.
-  spendCapUsdt: null,
-  // TODO(altana): contract allowlist — start from the contracts this project
-  // actually calls (Textile reactor, corridor tokens, ERC-8004 registry).
-  contractAllowlist: [],
-  // TODO(altana): expiry (unix seconds) — keep short during the build window.
-  expiresAt: null,
+  spendCapUsdtRaw: 50_000n, // 0.05 USD₮ per day
+  contractAllowlist: [TOKENS.USDT],
+  ttlSeconds: 3 * 24 * 60 * 60,
 };
 
 /**
- * Grant a session key under SESSION_POLICY.
- * TODO(altana): implement against the Altana wallet's session-key API/ABI
- * once the wallet exists (docs.altana.network). The grant transaction is
- * sent by the OWNER wallet, not by the agent wallet.
+ * Build the Altana client + admin signer.
+ * The SDK signer needs the raw private key; loadAgentAccount() returns a
+ * viem account that cannot reveal it, so the CLI script reads the key via
+ * keystore-equivalent logic and passes it in. Library callers must pass
+ * `privateKey` explicitly (it is never logged or persisted by this module).
  */
-export async function grantSessionKey(_policy = SESSION_POLICY) {
-  throw new Error('TODO(altana): session-key grant not implemented — Altana wallet not created yet.');
+export function createAltanaClient({ privateKey }) {
+  const client = createClient({
+    chains: [CELO],
+    agentIdentity: {
+      name: 'Celo Agent Open',
+      description:
+        'Autonomous agent for the Celo "Agents Open for Business" hackathon (Loops House): stablecoin corridor payouts, x402 checkouts, session-key wallet payments.',
+    },
+  });
+  const signer = signerFromPrivateKey(privateKey);
+  return { client, signer };
+}
+
+/** Create (or derive) the smart agentic wallet owned by the admin signer. */
+export async function createSmartWallet({ client, signer }) {
+  const wallet = await client.createWallet({ signer });
+  return wallet; // { address, ... } — counterfactual until first action
 }
 
 /**
- * Revoke the session key (owner, one transaction).
- * TODO(altana): implement alongside grantSessionKey.
+ * Grant the session key under SESSION_POLICY.
+ * Returns the session object; the caller MUST persist it (it contains the
+ * session private key) outside the repository.
  */
-export async function revokeSessionKey() {
-  throw new Error('TODO(altana): session-key revoke not implemented — Altana wallet not created yet.');
+export async function grantSessionKey({ client, signer, wallet }) {
+  const session = await client.grantSession({
+    wallet,
+    signer,
+    sessionSigner: createPrivateKeySigner(),
+    permissions: {
+      calls: SESSION_POLICY.contractAllowlist.map((to) => ({ to })),
+      spend: [{ token: TOKENS.USDT, limit: SESSION_POLICY.spendCapUsdtRaw, period: 'day' }],
+    },
+    expiry: Math.floor(Date.now() / 1000) + SESSION_POLICY.ttlSeconds,
+  });
+  return session;
 }
 
 /**
- * Pay from the Altana wallet within session limits (e.g. an x402 request).
- * Calls are tagged as usual — the suffix sits inside the signed intent and
- * survives relaying (see header).
- * TODO(altana): implement once the wallet + session key exist.
+ * Pay from the smart wallet under the session key: a USD₮ transfer call —
+ * the only contract the session is allowlisted for. The attribution suffix
+ * rides inside the call data.
+ *
+ * @param {bigint} amountRaw  USD₮ base units, within the daily cap
+ * @param {string} to         recipient of the USD₮ transfer
  */
-export async function payWithinSession(_payment) {
-  throw new Error('TODO(altana): session payment not implemented — Altana wallet not created yet.');
+export async function payWithinSession({ client, session, amountRaw, to }) {
+  const data = encodeFunctionData({
+    abi: erc20Abi,
+    functionName: 'transfer',
+    args: [to, amountRaw],
+  });
+  const taggedData = `${data}${toDataSuffix(ATTRIBUTION_CODE).slice(2)}`;
+  return client.execute({
+    session,
+    calls: [{ to: TOKENS.USDT, data: taggedData, value: 0n }],
+  });
+}
+
+/** Revoke the session key (owner, one transaction). */
+export async function revokeSessionKey({ client, signer, wallet, session }) {
+  return client.revokeSession({ wallet, signer, session });
 }
 
 /** The Altana pipeline, in order. */
 export const ALTANA_FLOW = [
-  'create Altana smart agentic wallet via Keystore (TODO: web flow, docs.altana.network)',
-  'grantSessionKey: cap + allowlist + expiry, enforced onchain (TODO)',
-  'payWithinSession: pay within limits, tag inside signed intent (TODO)',
-  'revokeSessionKey: owner one-tx revoke, demonstrated for evidence (TODO)',
-  'record: wallet address + session tx hashes into README evidence table (TODO at send time)',
+  'createSmartWallet: counterfactual Altana wallet, admin = agent wallet key',
+  'fund: send CELO (KeyStore fees) + USD₮ (spend) from the agent wallet',
+  'grantSessionKey: USD₮-only allowlist + 0.05 USD₮/day cap + 3-day expiry, onchain',
+  'payWithinSession: session-signed USD₮ transfer, tag inside the intent',
+  'revokeSessionKey: owner one-tx revoke (available; run only if required)',
+  'record: wallet address + grant/execute tx hashes into README evidence table',
 ];
