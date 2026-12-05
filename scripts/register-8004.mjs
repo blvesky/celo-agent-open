@@ -113,8 +113,17 @@ if (dryRun) {
 }
 
 // --- Send through the tagged client. ---------------------------------------
+// NOTE: simulateContract's request carries `account` as a bare address
+// string; passing it through would downgrade the send to a JSON-RPC
+// account (eth_sendTransaction, which public RPCs reject). Override it
+// with the wallet's local account so viem signs locally and submits via
+// eth_sendRawTransaction.
 const wallet = getWalletClient();
-const hash = await wallet.writeContract(feeCurrency ? { ...request, feeCurrency } : request);
+const hash = await wallet.writeContract(
+  feeCurrency
+    ? { ...request, account: wallet.account, feeCurrency }
+    : { ...request, account: wallet.account },
+);
 console.log(`Registration tx sent: ${hash}`);
 
 const receipt = await publicClient.waitForTransactionReceipt({ hash });

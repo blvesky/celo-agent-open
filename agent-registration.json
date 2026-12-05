@@ -1,1 +1,26 @@
-{"active":true,"description":"Celo Agent Open is an autonomous agent built for the Celo 'Agents Open for Business' hackathon (Loops House). From a single dedicated agent wallet it does real economic jobs on Celo mainnet: stablecoin corridor payouts (USD₮ converted on Textile FX into a local stablecoin and paid out to a recipient outside the team), online and onchain checkouts through Agent Vault and x402 pay-per-request payments, and smart agentic wallet payments under a session key with a spend cap, a contract allowlist, and an expiry. Every transaction carries the project's Loops House attribution tag (ERC-8021) from the very first one.","name":"Celo Agent Open","registrations":[],"services":[{"endpoint":"https://github.com/blvesky/celo-agent-open","name":"web"},{"endpoint":"eip155:42220:0xaF63F7B980e8B5A7DF8d553fA4c72a0b2C4204AE","name":"wallet"}],"supportedTrust":["reputation"],"type":"https://eips.ethereum.org/EIPS/eip-8004#registration-v1","x402Support":true}
+{
+  "active": true,
+  "description": "Celo Agent Open is an autonomous agent built for the Celo 'Agents Open for Business' hackathon (Loops House). From a single dedicated agent wallet it does real economic jobs on Celo mainnet: stablecoin corridor payouts (USD₮ converted on Textile FX into a local stablecoin and paid out to a recipient outside the team), online and onchain checkouts through Agent Vault and x402 pay-per-request payments, and smart agentic wallet payments under a session key with a spend cap, a contract allowlist, and an expiry. Every transaction carries the project's Loops House attribution tag (ERC-8021) from the very first one.",
+  "name": "Celo Agent Open",
+  "registrations": [
+    {
+      "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "agentId": 10273
+    }
+  ],
+  "services": [
+    {
+      "endpoint": "https://github.com/blvesky/celo-agent-open",
+      "name": "web"
+    },
+    {
+      "endpoint": "eip155:42220:0xaF63F7B980e8B5A7DF8d553fA4c72a0b2C4204AE",
+      "name": "wallet"
+    }
+  ],
+  "supportedTrust": [
+    "reputation"
+  ],
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "x402Support": true
+}
