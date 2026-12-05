@@ -51,8 +51,8 @@ the agent wallet, 7702-style), funding step, a scoped session policy
 payment, and one-transaction revoke. The grant itself is blocked by the
 Altana KeyStore registration cost: the relay quotes ≈24.44 CELO of native
 value for the first registration (two intents), against a wallet balance of
-0.209 CELO, and rejects with `insufficient_funds`. No free CELO source of
-that size exists (see below).
+0.209 CELO, and rejects with `insufficient_funds`. None of the free sources we checked
+provides CELO at that size (see below).
 
 **Funding search (why the two floors stand).** The hackathon operates
 exactly two faucets (0.25 CELO + 0.10 USD₮, one claim per address — a second

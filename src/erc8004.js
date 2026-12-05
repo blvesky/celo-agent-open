@@ -71,7 +71,7 @@ export function buildRegistrationFile() {
     type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1',
     name: 'Celo Agent Open',
     description:
-      "Celo Agent Open is an autonomous agent built for the Celo 'Agents Open for Business' hackathon (Loops House). From a single dedicated agent wallet it does real economic jobs on Celo mainnet: stablecoin corridor payouts (USD₮ converted on Textile FX into a local stablecoin and paid out to a recipient outside the team), online and onchain checkouts through Agent Vault and x402 pay-per-request payments, and smart agentic wallet payments under a session key with a spend cap, a contract allowlist, and an expiry. Every transaction carries the project's Loops House attribution tag (ERC-8021) from the very first one.",
+      "Celo Agent Open is an autonomous agent built for the Celo 'Agents Open for Business' hackathon (Loops House). From a single dedicated agent wallet on Celo mainnet it is designed to do real economic jobs for its named user: stablecoin corridor payouts (USD₮ converted on Textile FX into a local stablecoin, paid out to a recipient outside the team), online and onchain checkouts through Agent Vault and x402 pay-per-request payments, and smart agentic wallet payments under a session key with a spend cap, a contract allowlist, and an expiry. Every transaction the agent sends carries the project's Loops House attribution tag (ERC-8021) from the very first one. Executed onchain so far: this ERC-8004 registration and a settled x402 payment; the Textile FX conversion and the Altana session grant are implemented but not executed — status and evidence are documented in the repository README.",
     services: [
       {
         name: 'web',

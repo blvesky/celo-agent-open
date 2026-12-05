@@ -2,7 +2,7 @@
 // recipient, end to end, with attribution-tag verification on every tx.
 //
 // Usage:
-//   node scripts/swap-corridor.mjs --to IDRX --amount 0.05 \
+//   node scripts/swap-corridor.mjs --to IDRX --amount 1.00 \
 //       --recipient 0xExternalAddress [--payout-fraction 0.5] [--dry-run]
 //
 //   --amount           USD₮ to convert (human units, 6 decimals)
@@ -34,7 +34,7 @@ const arg = (name, dflt) => {
   return i >= 0 ? args[i + 1] : dflt;
 };
 const toSymbol = arg('to', 'IDRX');
-const amountHuman = arg('amount', '0.05');
+const amountHuman = arg('amount', '1.00');
 const recipient = arg('recipient', null);
 const payoutFraction = Number(arg('payout-fraction', '0.5'));
 const dryRun = args.includes('--dry-run');
@@ -57,7 +57,7 @@ const usdtRaw = await publicClient.readContract({
 console.log(`Balances: CELO=${celoWei} wei, USD₮=${formatUnits(usdtRaw, 6)}`);
 const sellAmount = parseUnits(amountHuman, 6);
 if (usdtRaw < sellAmount) {
-  console.error(`BLOCKED: USD₮ balance ${formatUnits(usdtRaw, 6)} < requested sell ${amountHuman}. Claim the USD₮ faucet first.`);
+  console.error(`BLOCKED: USD₮ balance ${formatUnits(usdtRaw, 6)} < requested sell ${amountHuman}. Top up USD₮ first (the faucet allows one claim per address and may already be used).`);
   process.exit(1);
 }
 const feeCurrency = celoWei === 0n ? TOKENS.USDT : undefined;
