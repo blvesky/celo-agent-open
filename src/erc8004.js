@@ -62,9 +62,9 @@ export const AGENT_REGISTRATION_FILE_URL =
 /**
  * The ERC-8004 registration file for Celo Agent Open — kept byte-identical
  * in content to the committed agent-registration.json (self-check asserts
- * deep equality). `registrations` stays empty until the register tx is
- * mined and the agentId is known (the file is published first, backfilled
- * after).
+ * deep equality). `registrations` was empty until the register tx mined;
+ * it now carries the mined agentId 10273 (tx
+ * 0x996293be73e745d52c0672f0add1c82141d6cc0457efd944046f2550b8c94c13).
  */
 export function buildRegistrationFile() {
   return {
@@ -85,7 +85,12 @@ export function buildRegistrationFile() {
     x402Support: true,
     active: true,
     supportedTrust: ['reputation'],
-    registrations: [],
+    registrations: [
+      {
+        agentRegistry: `eip155:42220:${ERC8004.mainnet.identityRegistry}`,
+        agentId: 10273,
+      },
+    ],
   };
 }
 
